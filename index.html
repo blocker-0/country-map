@@ -28,8 +28,45 @@
     footer {
       font-size: 0.85rem;
     }
+    main {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+    }
+    #sidebar {
+      width: 280px;
+      flex-shrink: 0;
+      padding: 1rem 1.25rem;
+      background: #f5f7fb;
+      border-right: 1px solid #d5dbe8;
+      overflow-y: auto;
+      color: #222;
+      line-height: 1.5;
+    }
+    #sidebar h2 {
+      margin: 0 0 0.5rem;
+      font-size: 1.1rem;
+      color: #1f3b73;
+    }
+    #sidebar p {
+      margin: 0 0 0.75rem;
+      font-size: 0.95rem;
+    }
+    #sidebar .hint {
+      font-size: 0.85rem;
+      color: #555;
+    }
     #map {
       flex: 1;
+    }
+    @media (max-width: 700px) {
+      main { flex-direction: column; }
+      #sidebar {
+        width: auto;
+        max-height: 35%;
+        border-right: none;
+        border-bottom: 1px solid #d5dbe8;
+      }
     }
     .popup-table {
       border-collapse: collapse;
@@ -48,14 +85,22 @@
 </head>
 <body>
   <header><h1>My Map</h1></header>
-  <div id="map"></div>
+  <main>
+    <aside id="sidebar">
+      <h2>About this map</h2>
+      <p>This is a map of every country I have visited, along with the date I first visited it.</p>
+      <p id="country-count"></p>
+      <p class="hint">Hover over a country to see its name and visit date. Click a country for more details.</p>
+    </aside>
+    <div id="map"></div>
+  </main>
   <footer>Data: UGRC SGID</footer>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script>
-    // Map centered on Provo, Utah
-    const map = L.map('map').setView([40.2338, -111.6585], 12);
+    // Start with a world view: [latitude, longitude], zoom level
+    const map = L.map('map').setView([35, 0], 2);
 
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
@@ -102,7 +147,7 @@
         return response.json();
       })
       .then(data => {
-        L.geoJSON(data, {
+        const countries = L.geoJSON(data, {
           style: featureStyle,
           pointToLayer: (feature, latlng) =>
             L.circleMarker(latlng, { ...featureStyle(feature), radius: 6, fillOpacity: 0.7 }),
@@ -116,6 +161,9 @@
             }), { sticky: true });
           }
         }).addTo(map);
+        const n = (data.features || []).length;
+        document.getElementById('country-count').innerHTML =
+          `<strong>${n}</strong> ${n === 1 ? 'country' : 'countries'} visited so far.`;
       })
       .catch(err => {
         console.error('Could not load countries_01.geojson:', err);
